@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useSyncExternalStore, useEffect, useCallback } from 'react';
 
 export type Theme = 'light' | 'dark';
 
@@ -18,24 +18,26 @@ function applyTheme(theme: Theme) {
   }
 }
 
+function readTheme(): Theme {
+  const stored = localStorage.getItem(STORAGE_KEY);
+  return stored === 'light' || stored === 'dark' ? stored : getSystemTheme();
+}
+
+function subscribe(listener: () => void) {
+  window.addEventListener('storage', listener);
+  window.addEventListener('themechange', listener);
+  return () => {
+    window.removeEventListener('storage', listener);
+    window.removeEventListener('themechange', listener);
+  };
+}
+
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>('light');
-
-  useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY) as Theme | null;
-    const resolved = stored ?? getSystemTheme();
-    setTheme(resolved);
-    applyTheme(resolved);
-  }, []);
-
+  const theme = useSyncExternalStore(subscribe, readTheme, () => 'light' as const);
+  useEffect(() => applyTheme(theme), [theme]);
   const toggle = useCallback(() => {
-    setTheme((prev) => {
-      const next: Theme = prev === 'light' ? 'dark' : 'light';
-      localStorage.setItem(STORAGE_KEY, next);
-      applyTheme(next);
-      return next;
-    });
+    localStorage.setItem(STORAGE_KEY, readTheme() === 'light' ? 'dark' : 'light');
+    window.dispatchEvent(new Event('themechange'));
   }, []);
-
   return { theme, toggle };
 }

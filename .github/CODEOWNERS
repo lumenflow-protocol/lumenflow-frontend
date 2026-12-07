@@ -1,0 +1,16 @@
+# Build inputs and files that execute on contributor machines.
+/.github/ @Joeloo1
+package.json @Joeloo1
+/bun.lock @Joeloo1
+/bunfig.toml @Joeloo1
+/.npmrc @Joeloo1
+/.bun-version @Joeloo1
+/.vscode/ @Joeloo1
+/.husky/ @Joeloo1
+/.githooks/ @Joeloo1
+/scripts/ @Joeloo1
+*.config.* @Joeloo1
+/tsconfig.json @Joeloo1
+/vercel.json @Joeloo1
+/.eslintrc* @Joeloo1
+/.gitleaks* @Joeloo1

@@ -1,13 +1,10 @@
 import Head from 'next/head';
-import { useRouter } from 'next/router';
+import Link from 'next/link';
+import { useState } from 'react';
 import { CreateStreamForm } from '../../components/molecules/CreateStreamForm';
 
 export default function CreateStream() {
-  const router = useRouter();
-
-  const handleSuccess = (txHash: string) => {
-    router.push('/dashboard');
-  };
+  const [hash, setHash] = useState('');
 
   return (
     <>
@@ -20,27 +17,18 @@ export default function CreateStream() {
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-white">Create a stream</h1>
           <p className="mt-2 text-sm text-slate-400">
-            Lock tokens into a Soroban contract. The recipient can withdraw accrued tokens at any time.
+            Fund a recipient at a fixed rate. Add a review cliff to delay the first withdrawal.
           </p>
         </div>
 
-        {/* Info card */}
-        <div className="mb-6 rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-600/10 to-cyan-600/5 px-5 py-4">
-          <div className="flex items-start gap-3">
-            <svg className="mt-0.5 h-4 w-4 shrink-0 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <p className="text-sm text-slate-300">
-              Deposit must be at least <strong className="text-white">rate × duration</strong>.
-              The contract holds the funds and releases them to the recipient at the set rate.
-            </p>
-          </div>
-        </div>
-
-        {/* Form */}
-        <div className="rounded-2xl border border-slate-700/60 bg-slate-800/40 p-6">
-          <CreateStreamForm onSuccess={handleSuccess} />
-        </div>
+        {hash ? <section role="status" className="space-y-3 rounded-xl border border-emerald-600 p-5">
+          <h2 className="font-semibold text-emerald-300">Stream confirmed</h2>
+          <p className="text-sm">The stream will appear on your dashboard after the indexer catches up.</p>
+          <p className="break-all font-mono text-xs text-slate-300">{hash}</p>
+          <Link href="/dashboard" className="inline-block text-violet-300 underline">View dashboard</Link>
+        </section> : <div className="rounded-xl border border-slate-700 bg-slate-900/70 p-5 sm:p-6">
+          <CreateStreamForm onSuccess={setHash} />
+        </div>}
       </div>
     </>
   );

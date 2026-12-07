@@ -1,6 +1,6 @@
 import {
   Contract,
-  SorobanRpc,
+  rpc,
   TransactionBuilder,
   BASE_FEE,
   nativeToScVal,
@@ -9,7 +9,9 @@ import {
 } from '@stellar/stellar-sdk';
 import { SOROBAN_RPC_URL, STREAM_CONTRACT_ID, NETWORK_PASSPHRASE } from './constants';
 
-const server = new SorobanRpc.Server(SOROBAN_RPC_URL);
+import { confirmTransaction } from './confirmation';
+
+const server = new rpc.Server(SOROBAN_RPC_URL);
 
 type SignFn = (xdr: string) => Promise<string>;
 
@@ -26,17 +28,22 @@ async function invoke(method: string, args: xdr.ScVal[], source: string, sign: S
     .build();
 
   const sim = await server.simulateTransaction(tx);
-  if (SorobanRpc.Api.isSimulationError(sim)) {
+  if (rpc.Api.isSimulationError(sim)) {
     throw new Error(sim.error);
   }
 
-  const assembled = SorobanRpc.assembleTransaction(tx, sim).build();
+  const assembled = rpc.assembleTransaction(tx, sim).build();
   const signedXdr = await sign(assembled.toXDR());
   const signedTx = TransactionBuilder.fromXDR(signedXdr, NETWORK_PASSPHRASE);
 
   const result = await server.sendTransaction(signedTx);
-  if (result.status === 'ERROR') throw new Error('Transaction failed');
-  return result;
+  return confirmTransaction(result, async hash => {
+    const receipt = await server.getTransaction(hash);
+    return {
+      status: receipt.status,
+      failureCode: receipt.status === 'FAILED' ? receipt.resultXdr.result.type : undefined,
+    };
+  });
 }
 
 export const contract = {

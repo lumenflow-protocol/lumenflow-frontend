@@ -1,25 +1,21 @@
 import Link from 'next/link';
 import { Stream } from '../../../lib/api';
+import { MilestoneTimeline } from '../MilestoneTimeline';
 import { Badge } from '../../atoms/badge';
-import { useStreamBalance } from '../../../hooks/useStreamBalance';
+import { formatUnits } from '../../../lib/stream-amounts';
+import { useAssetInfo, useStreamBalance } from '../../../hooks/useStreamBalance';
 
 function shortAddress(addr: string) {
   return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
 }
 
-function formatAmount(raw: string, decimals = 7) {
-  const n = Number(BigInt(raw || '0')) / 10 ** decimals;
-  return n.toLocaleString(undefined, { maximumFractionDigits: 4 });
-}
-
 export function StreamCard({ stream, role }: { stream: Stream; role: 'sender' | 'recipient' }) {
-  const { balance, percentStreamed } = useStreamBalance(stream);
+  const funds = useStreamBalance(stream);
+  const asset = useAssetInfo(stream.token);
+  const formatAmount = (value: string | bigint) => formatUnits(value, asset?.decimals ?? 0);
   const counterparty = role === 'sender' ? stream.recipient : stream.sender;
   const label = role === 'sender' ? 'Contributor' : 'Maintainer';
-  const tokenSymbol = stream.token?.includes('USDC') ? 'USDC' : 'XLM';
-
-  const nowSec = Math.floor(Date.now() / 1000);
-  const isCliffActive = stream.cliff_time && Number(stream.cliff_time) > nowSec;
+  const tokenSymbol = asset?.symbol ?? 'base units';
 
   return (
     <Link href={`/streams/${stream.stream_id}`}>
@@ -36,33 +32,23 @@ export function StreamCard({ stream, role }: { stream: Stream; role: 'sender' | 
           </div>
           <div className="flex flex-col items-end gap-1.5">
             <Badge status={stream.status} />
-            {isCliffActive && (
-              <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-400 ring-1 ring-amber-500/20">
-                Cliff Locked
-              </span>
-            )}
           </div>
         </div>
 
         <div className="mt-4">
-          <p className="text-2xl font-bold text-white tabular-nums">
-            {formatAmount(balance.toString())}
+          <p className="break-all text-2xl font-bold text-white tabular-nums">
+            {funds ? formatAmount(funds.claimable) : '—'}
             <span className="ml-1.5 text-sm font-normal text-slate-400">{tokenSymbol}</span>
           </p>
           <p className="mt-0.5 text-xs text-slate-500">
-            of {formatAmount(stream.deposit)} total
+            claimable · {formatAmount(stream.deposit)} deposited
           </p>
         </div>
 
+        <MilestoneTimeline stream={stream} compact />
         <div className="mt-4">
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-700/60">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-all duration-1000"
-              style={{ width: `${percentStreamed}%` }}
-            />
-          </div>
           <div className="mt-1.5 flex items-center justify-between text-xs text-slate-500">
-            <span>{percentStreamed}% streamed</span>
+            <span>{funds?.settled ? 'Settled' : funds?.accrued != null ? `${formatAmount(funds.accrued)} accrued` : funds === undefined ? 'Reading ledger balance…' : 'Ledger balance unavailable'}</span>
             <span className="font-mono text-slate-400">{formatAmount(stream.rate_per_second)}/s</span>
           </div>
         </div>

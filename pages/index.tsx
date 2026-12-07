@@ -118,9 +118,9 @@ export default function Home() {
         {/* Live preview card */}
         <div className="relative mx-auto mt-16 max-w-md rounded-2xl border border-violet-500/25 bg-gradient-to-br from-violet-600/10 via-slate-900 to-cyan-600/5 p-6 text-left shadow-2xl shadow-violet-500/10 backdrop-blur-md">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase text-violet-400">Issue #42 Bounty</span>
+            <span className="text-xs font-semibold uppercase text-violet-400">Example stream · Issue #42</span>
             <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-400 ring-1 ring-emerald-500/25">
-              ● Active Stream
+              Active
             </span>
           </div>
 
@@ -132,15 +132,15 @@ export default function Home() {
           </p>
 
           <div className="mt-4 rounded-xl bg-slate-950/70 p-4 ring-1 ring-slate-800">
-            <p className="text-xs text-slate-400">Accrued to contributor right now</p>
+            <p className="text-xs text-slate-400">Example accrued balance</p>
             <p className="mt-1 text-3xl font-extrabold text-white tabular-nums">
               348.8241 <span className="text-lg font-normal text-slate-400">XLM</span>
             </p>
             <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-800">
-              <div className="h-full w-2/3 rounded-full bg-gradient-to-r from-violet-500 to-cyan-400" />
+              <div className="h-full w-[69.8%] rounded-full bg-gradient-to-r from-violet-500 to-cyan-400" />
             </div>
             <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
-              <span>66% of 500 XLM</span>
+              <span>69.8% of 500 XLM</span>
               <span>0.005 XLM/sec</span>
             </div>
           </div>

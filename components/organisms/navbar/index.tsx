@@ -8,8 +8,12 @@ const NAV_LINKS = [
   { label: 'Create Stream', href: '/streams/create' },
 ];
 
+import { useWallet } from '../../../hooks/useWallet';
+
 export function Navbar() {
   const [open, setOpen] = useState(false);
+  const { mismatch, address } = useWallet();
+  const [dismissed, setDismissed] = useState<string | null>(null);
   const router = useRouter();
 
   return (
@@ -58,6 +62,10 @@ export function Navbar() {
         </button>
       </div>
 
+      {mismatch && dismissed !== address && <div role="alert" className="flex items-center justify-between gap-3 bg-amber-950 px-6 py-2 text-sm text-amber-200">
+        <span>Switch Freighter to {process.env.NEXT_PUBLIC_NETWORK === 'mainnet' ? 'mainnet' : 'testnet'} before signing.</span>
+        <button onClick={() => setDismissed(address)} aria-label="Dismiss network warning">Dismiss</button>
+      </div>}
       {/* Mobile drawer */}
       {open && (
         <div className="border-t border-slate-800 bg-slate-950 px-6 py-4 md:hidden">

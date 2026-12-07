@@ -25,3 +25,5 @@ export function streamTokenContracts(networkPassphrase: string, usdc: string) {
 }
 
 export const STREAM_TOKEN_CONTRACTS = streamTokenContracts(NETWORK_PASSPHRASE, USDC_CONTRACT_ID);
+
+export const EXPLORER_URL = 'https://stellar.expert/explorer/' + (NETWORK_PASSPHRASE === Networks.PUBLIC ? 'public' : 'testnet');
