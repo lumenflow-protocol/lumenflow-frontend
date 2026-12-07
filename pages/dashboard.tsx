@@ -4,12 +4,8 @@ import Link from 'next/link';
 import { useWallet } from '../hooks/useWallet';
 import { useStreamsBySender, useStreamsByRecipient, useAddressStats } from '../hooks/useStream';
 import { StreamList } from '../components/organisms/StreamList';
-import { Stream } from '../lib/api';
-
-function formatAmount(raw: string | bigint, decimals = 7) {
-  const n = Number(typeof raw === 'bigint' ? raw : BigInt(raw || '0')) / 10 ** decimals;
-  return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
-}
+import { formatUnits } from '../lib/stream-amounts';
+import { STREAM_TOKEN_CONTRACTS } from '../lib/constants';
 
 export default function Dashboard() {
   const { address, connected, connecting, connect } = useWallet();
@@ -49,7 +45,7 @@ export default function Dashboard() {
 
   // CSV Export for Maintainers & Contributors
   const exportCSV = () => {
-    const list = tab === 'sending' ? sending : receiving;
+    const list = tab === 'sending' ? filteredSending : filteredReceiving;
     if (list.length === 0) return;
 
     const headers = [
@@ -57,9 +53,10 @@ export default function Dashboard() {
       'Title/Issue',
       'Sender',
       'Recipient',
-      'Deposit',
-      'Withdrawn',
-      'Rate Per Second',
+      'Token Contract',
+      'Deposit (base units)',
+      'Withdrawn (base units)',
+      'Rate Per Second (base units)',
       'Status',
       'Start Time',
       'Stop Time',
@@ -69,12 +66,13 @@ export default function Dashboard() {
 
     const rows = list.map((s) => [
       s.stream_id,
-      `"${(s.title || '').replace(/"/g, '""')}"`,
+      s.title || '',
       s.sender,
       s.recipient,
-      formatAmount(s.deposit),
-      formatAmount(s.withdrawn),
-      formatAmount(s.rate_per_second),
+      s.token,
+      s.deposit,
+      s.withdrawn,
+      s.rate_per_second,
       s.status,
       new Date(Number(s.start_time) * 1000).toISOString(),
       new Date(Number(s.stop_time) * 1000).toISOString(),
@@ -82,7 +80,10 @@ export default function Dashboard() {
       s.last_tx_hash || '',
     ]);
 
-    const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const csvContent = [headers.join(','), ...rows.map(row => row.map(cell => {
+      const safe = /^[\s]*[=+@-]/.test(cell) ? "'" + cell : cell;
+      return '"' + safe.replace(/"/g, '""') + '"';
+    }).join(','))].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -91,6 +92,7 @@ export default function Dashboard() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   if (connecting) {
@@ -153,7 +155,7 @@ export default function Dashboard() {
               <svg className="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
-              <span>Export CSV</span>
+              <span>Export visible streams</span>
             </button>
 
             <Link
@@ -184,19 +186,19 @@ export default function Dashboard() {
           </div>
 
           <div className="rounded-2xl border border-slate-700/60 bg-slate-800/40 p-4">
-            <p className="text-xs font-medium text-slate-400">Total Funded (XLM)</p>
+            <p className="text-xs font-medium text-slate-400">Listed outgoing deposits (XLM)</p>
             <p className="mt-1 text-2xl font-bold text-white tabular-nums">
-              {stats ? formatAmount(stats.totalDeposited) : formatAmount(sending.reduce((acc, s) => acc + BigInt(s.deposit), 0n))}
+              {formatUnits(sending.filter(s => s.token === STREAM_TOKEN_CONTRACTS.XLM).reduce((acc, s) => acc + BigInt(s.deposit), 0n), 7)}
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">Locked in maintainer streams</p>
+            <p className="mt-0.5 text-[11px] text-slate-500">Native XLM streams only</p>
           </div>
 
           <div className="rounded-2xl border border-slate-700/60 bg-slate-800/40 p-4">
-            <p className="text-xs font-medium text-slate-400">Total Claimed (XLM)</p>
+            <p className="text-xs font-medium text-slate-400">Listed incoming withdrawals (XLM)</p>
             <p className="mt-1 text-2xl font-bold text-emerald-400 tabular-nums">
-              {stats ? formatAmount(stats.totalClaimed) : formatAmount(receiving.reduce((acc, s) => acc + BigInt(s.withdrawn), 0n))}
+              {formatUnits(receiving.filter(s => s.token === STREAM_TOKEN_CONTRACTS.XLM).reduce((acc, s) => acc + BigInt(s.withdrawn), 0n), 7)}
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">Withdrawn by contributors</p>
+            <p className="mt-0.5 text-[11px] text-slate-500">Indexed native XLM withdrawals</p>
           </div>
         </div>
 

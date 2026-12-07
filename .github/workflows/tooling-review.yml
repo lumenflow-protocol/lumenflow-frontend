@@ -1,0 +1,31 @@
+name: Contributor tooling review
+
+# This workflow reads GitHub metadata only. It never checks out either branch.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  classify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Identify changes needing maintainer inspection
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+        run: |
+          set -euo pipefail
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" > "$RUNNER_TEMP/files.json"
+          jq -e --argjson expected "$CHANGED_FILES" 'map(length) | add == $expected' "$RUNNER_TEMP/files.json" > /dev/null
+          count=$(jq '[.[][] | select(any(.filename, .previous_filename; strings |
+            test("(^|/)(package\\.json|bun\\.lockb?|bunfig\\.toml|vercel\\.json|tsconfig.*\\.json|\\.npmrc|\\.bun-version|[^/]*\\.config\\.[^/]+|\\.eslintrc[^/]*)$|^(\\.github|\\.husky|\\.vscode|\\.githooks|scripts)/")))] | length' "$RUNNER_TEMP/files.json")
+          if [ "$count" -gt 0 ]; then
+            echo "**$count contributor tooling file(s) changed.** Review the complete diff before approving fork workflows or running this branch locally." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No contributor tooling paths changed." >> "$GITHUB_STEP_SUMMARY"
+          fi

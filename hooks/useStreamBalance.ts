@@ -1,52 +1,46 @@
 import { useEffect, useState } from 'react';
-import { Stream } from '../lib/api';
+import { StrKey } from '@stellar/stellar-sdk';
+import type { Stream } from '../lib/api';
+import { STREAM_TOKEN_CONTRACTS } from '../lib/constants';
+import { AssetInfo, nativeAsset, readAsset, readStreamFunds, StreamFunds } from '../lib/stream-reads';
 
-function computeBalance(stream: Stream): bigint {
-  if (stream.status === 'Paused' || stream.status === 'Cancelled' || stream.status === 'Completed') {
-    const deposit = BigInt(stream.deposit);
-    const withdrawn = BigInt(stream.withdrawn);
-    return (deposit - withdrawn) > 0n ? deposit - withdrawn : 0n;
-  }
-
-  const now = BigInt(Math.floor(Date.now() / 1000));
-  const start = BigInt(stream.start_time);
-  const stop = BigInt(stream.stop_time);
-  const rate = BigInt(stream.rate_per_second);
-  const withdrawn = BigInt(stream.withdrawn);
-  const deposit = BigInt(stream.deposit);
-
-  const effectiveEnd = now < stop ? now : stop;
-  const elapsed = effectiveEnd > start ? effectiveEnd - start : 0n;
-  const streamed = elapsed * rate < deposit ? elapsed * rate : deposit;
-  const available = streamed - withdrawn;
-
-  return available > 0n ? available : 0n;
+export function useAssetInfo(contractId: string | null) {
+  const [result, setResult] = useState<{ id: string; asset: AssetInfo | null } | null>(null);
+  useEffect(() => {
+    let active = true;
+    if (contractId && contractId !== STREAM_TOKEN_CONTRACTS.XLM && StrKey.isValidContract(contractId)) {
+      readAsset(contractId).then(asset => {
+        if (active) setResult({ id: contractId, asset });
+      }).catch(() => { if (active) setResult({ id: contractId, asset: null }); });
+    }
+    return () => { active = false; };
+  }, [contractId]);
+  if (!contractId || !StrKey.isValidContract(contractId)) return null;
+  if (contractId === STREAM_TOKEN_CONTRACTS.XLM) return nativeAsset;
+  return result?.id === contractId ? result.asset : undefined;
 }
 
 export function useStreamBalance(stream: Stream | null) {
-  const [balance, setBalance] = useState<bigint>(0n);
-  const [percentStreamed, setPercentStreamed] = useState(0);
-
+  const id = stream?.stream_id;
+  const [result, setResult] = useState<{ id: string; funds: StreamFunds | null } | null>(null);
   useEffect(() => {
-    if (!stream) return;
-
-    const update = () => {
-      const bal = computeBalance(stream);
-      setBalance(bal);
-
-      const deposit = BigInt(stream.deposit);
-      const withdrawn = BigInt(stream.withdrawn);
-      const totalStreamed = withdrawn + bal;
-      const pct = deposit > 0n ? Number((totalStreamed * 100n) / deposit) : 0;
-      setPercentStreamed(Math.min(pct, 100));
-    };
-
-    update();
-    if (stream.status !== 'Active') return;
-
-    const interval = setInterval(update, 1000);
-    return () => clearInterval(interval);
-  }, [stream]);
-
-  return { balance, percentStreamed };
+    if (!id) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    async function update(streamId: string) {
+      try {
+        const funds = await readStreamFunds(streamId);
+        if (!active) return;
+        setResult({ id: streamId, funds });
+        if (funds.settled) return;
+      } catch {
+        if (!active) return;
+        setResult({ id: streamId, funds: null });
+      }
+      timer = setTimeout(() => update(streamId), 15_000);
+    }
+    void update(id);
+    return () => { active = false; clearTimeout(timer); };
+  }, [id, stream?.updated_at]);
+  return result && result.id === id ? result.funds : undefined;
 }

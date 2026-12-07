@@ -1,27 +1,25 @@
+import { useState } from 'react';
 import { useWallet } from '../../../hooks/useWallet';
+import { EXPLORER_URL } from '../../../lib/constants';
 
 export function ConnectButton() {
-  const { connected, connecting, displayName, connect } = useWallet();
-
-  if (connecting) {
-    return <div className="h-9 w-32 animate-pulse rounded-lg bg-slate-700" />;
-  }
-
-  if (connected && displayName) {
-    return (
-      <div className="flex items-center gap-2 rounded-lg bg-slate-800 px-3 py-2 text-sm font-medium text-slate-200 ring-1 ring-slate-700">
-        <span className="h-2 w-2 rounded-full bg-emerald-400" />
-        {displayName}
-      </div>
-    );
-  }
-
-  return (
-    <button
-      onClick={connect}
-      className="rounded-lg bg-gradient-to-r from-violet-600 to-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-violet-500/25 transition hover:opacity-90 active:scale-95"
-    >
-      Connect Freighter
-    </button>
-  );
+  const { address, connecting, displayName, connect, disconnect, error } = useWallet();
+  const [copyStatus, setCopyStatus] = useState('');
+  if (connecting) return <span role="status" className="text-sm text-slate-300">Checking wallet…</span>;
+  if (!address) return <div>
+    <button onClick={connect} className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white">Connect Freighter</button>
+    {error && <p role="alert" className="text-xs text-amber-300">{error}</p>}
+  </div>;
+  return <details className="relative text-sm">
+    <summary className="cursor-pointer rounded-lg bg-slate-800 px-3 py-2">{displayName}</summary>
+    <div className="absolute right-0 z-50 grid min-w-48 gap-3 rounded-lg border border-slate-700 bg-slate-900 p-3">
+      <button className="text-left" onClick={async () => {
+        try { await navigator.clipboard.writeText(address); setCopyStatus('Address copied'); }
+        catch { setCopyStatus(address); }
+      }}>Copy address</button>
+      {copyStatus && <span role="status" className="break-all">{copyStatus}</span>}
+      <a href={`${EXPLORER_URL}/account/${address}`} target="_blank" rel="noreferrer">View on Stellar Expert</a>
+      <button className="text-left" onClick={() => { setCopyStatus(''); disconnect(); }}>Disconnect</button>
+    </div>
+  </details>;
 }
