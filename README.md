@@ -34,8 +34,10 @@
 
 ## Getting started
 
+Install Bun 1.4.5 and Node.js 18.17 or later.
+
 ```bash
-pnpm install
-pnpm build
-pnpm dev
+bun install --frozen-lockfile
+bun run build
+bun run dev
 ```

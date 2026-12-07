@@ -4,7 +4,7 @@
 /node_modules
 /.pnp
 .pnp.js
-# We use npm in this project.
+# Bun owns the dependency lockfile.
 yarn.lock
 
 # testing
