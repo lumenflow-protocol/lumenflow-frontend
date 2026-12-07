@@ -6,8 +6,8 @@ This repo contains the Next.js dApp for LumenFlow — the interface for creating
 
 ## Prerequisites
 
-- Node.js >= 18
-- pnpm (`npm install -g pnpm`)
+- Node.js >= 18.17
+- Bun 1.4.5 (pinned in `package.json`)
 - [Freighter](https://freighter.app) browser extension for wallet testing
 - A running `lumenflow-backend` instance (for API calls)
 
@@ -21,14 +21,14 @@ git clone https://github.com/lumenflow-protocol/lumenflow-frontend.git
 cd lumenflow-frontend
 
 # Install dependencies
-pnpm install
+bun install --frozen-lockfile
 
 # Configure environment
 cp .env.example .env.local
 # Edit .env.local — set NEXT_PUBLIC_STREAM_CONTRACT_ID and NEXT_PUBLIC_API_URL
 
 # Start dev server
-pnpm dev
+bun run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser with Freighter installed.
@@ -71,7 +71,7 @@ styles/             — globals.css (Tailwind base + custom utilities)
 1. Create `pages/<route>.tsx`
 2. Wrap content in the shared layout (navbar is in `_app.tsx`)
 3. Add the route to the navbar links in `components/organisms/navbar/index.tsx` if needed
-4. Run `pnpm build` — must pass before opening a PR
+4. Run `bun run build` — must pass before opening a PR
 
 ---
 
@@ -108,7 +108,7 @@ chore: upgrade next to v14.1
 ## Opening a PR
 
 - Target branch: `main`
-- `pnpm build` must pass with zero TypeScript errors
+- `bun run build` must pass with zero TypeScript errors
 - Include screenshots for any UI changes
 - Test with Freighter connected on Stellar testnet if touching wallet/contract code
 

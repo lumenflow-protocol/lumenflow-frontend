@@ -1,6 +1,6 @@
 import { useState, useId } from 'react';
 import { contract } from '../../../lib/contract';
-import { USDC_CONTRACT_ID } from '../../../lib/constants';
+import { STREAM_TOKEN_CONTRACTS } from '../../../lib/constants';
 import { useWallet } from '../../../hooks/useWallet';
 
 interface Props {
@@ -22,9 +22,10 @@ export function CreateStreamForm({ onSuccess }: Props) {
     durationDays: '30',
     hasCliff: false,
     cliffDays: '7',
-    tokenType: 'XLM',
-    customToken: '',
   });
+
+  const [tokenType, setTokenType] = useState<keyof typeof STREAM_TOKEN_CONTRACTS>('XLM');
+  const tokenAddress = STREAM_TOKEN_CONTRACTS[tokenType];
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +45,7 @@ export function CreateStreamForm({ onSuccess }: Props) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!address || !connected) return;
+    if (!address || !connected || !tokenAddress) return;
     if (depositNum <= 0 || durationDaysNum <= 0) {
       setError('Please provide a valid deposit and duration');
       return;
@@ -65,13 +66,6 @@ export function CreateStreamForm({ onSuccess }: Props) {
         if (cliffTime > now + duration) {
           throw new Error('Cliff period cannot exceed total stream duration');
         }
-      }
-
-      let tokenAddress = address; // fallback
-      if (form.tokenType === 'USDC' && USDC_CONTRACT_ID) {
-        tokenAddress = USDC_CONTRACT_ID;
-      } else if (form.tokenType === 'CUSTOM' && form.customToken) {
-        tokenAddress = form.customToken.trim();
       }
 
       const result = await contract.createStream(
@@ -139,9 +133,10 @@ export function CreateStreamForm({ onSuccess }: Props) {
               <button
                 type="button"
                 key={t}
-                onClick={() => setForm((f) => ({ ...f, tokenType: t }))}
+                aria-pressed={tokenType === t}
+                onClick={() => setTokenType(t)}
                 className={`flex-1 rounded-xl py-3 text-sm font-medium transition ${
-                  form.tokenType === t
+                  tokenType === t
                     ? 'bg-gradient-to-r from-violet-600 to-cyan-500 text-white shadow-md'
                     : 'bg-slate-900/90 text-slate-400 ring-1 ring-slate-700/80 hover:text-white'
                 }`}
@@ -150,11 +145,14 @@ export function CreateStreamForm({ onSuccess }: Props) {
               </button>
             ))}
           </div>
+          <p aria-live="polite" className="mt-2 break-all text-xs text-slate-400">
+            {tokenAddress ? <>Token contract <code>{tokenAddress}</code></> : 'USDC is unavailable on this network. Select XLM to continue.'}
+          </p>
         </div>
 
         <div>
           <label htmlFor={depositId} className="mb-1.5 block text-sm font-medium text-slate-300">
-            Total Deposit ({form.tokenType})
+            Total Deposit ({tokenType})
           </label>
           <input
             id={depositId}
@@ -282,7 +280,7 @@ export function CreateStreamForm({ onSuccess }: Props) {
 
       <button
         type="submit"
-        disabled={loading || !connected}
+        disabled={loading || !connected || !tokenAddress}
         className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 py-3.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/25 transition hover:opacity-95 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {loading ? 'Confirm in Freighter…' : 'Start Contributor Stream'}
